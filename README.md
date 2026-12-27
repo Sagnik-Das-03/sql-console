@@ -87,3 +87,7 @@ Build the exe with `build.bat`. It makes `dist\SQL Console.exe`.
 
 The editor is [CodeMirror 5](https://codemirror.net/5/), included under its
 [MIT license](static/vendor/CODEMIRROR-LICENSE).
+
+## License
+
+[MIT](LICENSE)

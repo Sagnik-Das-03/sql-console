@@ -24,6 +24,20 @@ The exe is not signed, so Windows may show an "unknown publisher" warning the fi
 The first start takes a little longer, because it installs what it needs into `.venv`. To open a file straight
 away, use `run.bat path\to\file.db` or drop the file onto `run.bat`.
 
+**As a Chrome or Edge extension (any computer)**
+
+1. Run `python scripts/build_extension.py`. It makes the folder `dist/extension`.
+2. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
+3. Click **Load unpacked** and choose that folder. The console opens from its toolbar button.
+
+SQLite runs inside the browser there, so nothing else needs to be installed or running, and your files never
+leave your computer. It differs from the exe in a few ways:
+
+- It works on a copy of the file in memory. **Allow changes** edits that copy, and **Save a copy** downloads it.
+  Your own file is never changed.
+- If another program has the file open, its newest changes may be missing. The page tells you when that is possible.
+- Files can be up to 1 GB, and very large ones are better opened with the exe.
+
 ## Your first query
 
 1. Click **Browse…** and pick a SQLite file, or paste its path and click **Open**.
@@ -82,10 +96,16 @@ Run the tests:
 
     pip install -r requirements-dev.txt
     python -m pytest
+    node --test tests/engine.test.mjs
 
 Build the exe with `build.bat`. It makes `dist\SQL Console.exe`.
 
-The editor is [CodeMirror 5](https://codemirror.net/5/), included under its
+The [extension](extension/) uses the same page. Only [server.js](static/server.js) is swapped for
+[backend.js](extension/backend.js), and [engine.js](extension/engine.js) does the work of `database.py`: a change
+in one belongs in the other too.
+
+SQLite for the browser is the official [sqlite-wasm](https://sqlite.org/wasm/) package
+([license](extension/sqlite/LICENSE.md)). The editor is [CodeMirror 5](https://codemirror.net/5/), included under its
 [MIT license](static/vendor/CODEMIRROR-LICENSE).
 
 ## License

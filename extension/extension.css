@@ -1,0 +1,2 @@
+.file-note { margin: 0; padding: 6px 12px; border-bottom: 1px solid var(--line); color: var(--muted); }
+.unsaved #open-form button:nth-last-of-type(1) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }

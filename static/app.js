@@ -1,7 +1,6 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const token = document.querySelector("meta[name=console-token]").content;
 const isMac = navigator.platform.startsWith("Mac");
 
 let openPath = null;
@@ -23,27 +22,7 @@ function save(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage full or blocked */ }
 }
 
-async function call(url, body = {}) {
-  let response;
-  try {
-    response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Console-Token": token },
-      body: JSON.stringify(body),
-    });
-  } catch {
-    throw new Error("The console is not running. Start it again, then reload this page.");
-  }
-  if (!response.ok) {
-    const problem = await response.json().catch(() => ({}));
-    throw new Error(typeof problem.detail === "string" ? problem.detail : `Request failed (${response.status}).`);
-  }
-  return response;
-}
-
-const post = async (url, body) => (await call(url, body)).json();
 const quoteName = (name) => /^[A-Za-z_]\w*$/.test(name) ? name : `"${name.replaceAll('"', '""')}"`;
-const codePoints = (text) => [...text].length;
 const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
 
 /* ---------- editor ---------- */
@@ -141,7 +120,7 @@ function showTabs() {
 
 async function openFile(path) {
   try {
-    const file = await post("/api/schema", { path });
+    const file = await backend.schema(path);
     if (file.path !== openPath) setWrite(false);
     openPath = file.path;
     $("path").value = file.path;
@@ -197,7 +176,7 @@ function run(all) {
     return runSql(editor.getSelection(), { firstLine: editor.getCursor("from").line });
   }
   const sql = editor.getValue();
-  const cursor = all ? null : codePoints(sql.slice(0, editor.indexFromPos(editor.getCursor())));
+  const cursor = all ? null : editor.indexFromPos(editor.getCursor());
   return runSql(sql, { cursor, firstLine: 0 });
 }
 
@@ -211,14 +190,14 @@ async function runSql(sql, { cursor = null, firstLine = null } = {}) {
   clearFailedLine(tab);
   setBusy(true);
   try {
-    const { results } = await post("/api/run", { path, sql, write, cursor, run_id: runId });
+    const results = await backend.run({ path, sql, write, cursor, runId });
     remember(results.map((r) => r.sql).join("\n"), path);
     showResults(results, path, tab);
     const failed = results.find((r) => r.error);
     if (failed && firstLine !== null) {
       tab.failedLine = tab.doc.addLineClass(firstLine + failed.line - 1, "background", "failed-line");
     }
-    if (write && path === openPath) showTables((await post("/api/schema", { path })).tables);
+    if (write && path === openPath) showTables((await backend.schema(path)).tables);
   } catch (error) {
     showProblem(error, tab);
   } finally {
@@ -339,7 +318,7 @@ function grid({ columns, rows, truncated }) {
 async function exportCsv(button, sql, path) {
   button.disabled = true;
   try {
-    const url = URL.createObjectURL(await (await call("/api/export", { path, sql })).blob());
+    const url = URL.createObjectURL(await backend.exportCsv(path, sql));
     el("a", { href: url, download: "query.csv" }).click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   } catch (error) {
@@ -383,8 +362,11 @@ $("open-form").onsubmit = (event) => { event.preventDefault(); openFile($("path"
 $("browse").onclick = async () => {
   $("browse").disabled = true;
   try {
-    const { path } = await post("/api/pick");
-    if (path) await openFile(path);
+    const path = await backend.pick();
+    if (path) {
+      setWrite(false);
+      await openFile(path);
+    }
   } catch (error) {
     showProblem(error);
   } finally {
@@ -394,7 +376,7 @@ $("browse").onclick = async () => {
 $("write").onchange = () => setWrite($("write").checked);
 $("run").onclick = () => run(false);
 $("run-all").onclick = () => run(true);
-$("cancel").onclick = () => runId && post(`/api/cancel/${runId}`).catch(showProblem);
+$("cancel").onclick = () => runId && backend.cancel(runId).catch(showProblem);
 $("tab-tables").onclick = () => showTab("tables");
 $("tab-history").onclick = () => showTab("history");
 $("copy-cell").onclick = () => navigator.clipboard.writeText($("cell").querySelector("pre").textContent);
@@ -407,6 +389,5 @@ selectTab(tabs[savedTabs?.active] ?? tabs[0]);
 setWrite(false);
 showRecent();
 showHistory();
-const startFile = decodeURIComponent(location.hash.slice(1)) || load("recent", [])[0];
-if (startFile) openFile(startFile);
+backend.start(load("recent", [])[0]).then((path) => { if (path) openFile(path); }, showProblem);
 editor.focus();

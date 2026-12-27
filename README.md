@@ -33,5 +33,5 @@ not signed, so Windows may warn about it on other computers.
 
 ## Tests
 
-    pip install pytest httpx
+    pip install -r requirements-dev.txt
     python -m pytest

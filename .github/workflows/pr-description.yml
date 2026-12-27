@@ -1,0 +1,26 @@
+# Every pull request says what changed and how it was tested (CLAUDE.md).
+# Runs again when the description is edited, so fixing it turns the check green.
+name: pr-description
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  description:
+    # Dependabot's update PRs describe themselves (the packages and their
+    # release notes); a skipped check counts as passed for the merge rule.
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      # The description goes in through the environment, never pasted into
+      # the command, so its text can't run as a command.
+      - run: python -I scripts/check_pr_description.py
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}

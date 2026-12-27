@@ -1,0 +1,21 @@
+# Every Monday (and on demand from the Actions tab): known security holes in the
+# packages the app uses. It fails, and GitHub emails the owner, when one is found.
+name: audit
+on:
+  schedule:
+    - cron: "30 3 * * 1"  # Monday 09:00 in India
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install pip-audit
+      - run: pip-audit -r requirements.txt

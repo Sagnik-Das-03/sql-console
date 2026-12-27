@@ -28,14 +28,21 @@ PORT = 8765
 # host check stops a site from pointing its own domain name at this computer.
 TOKEN = secrets.token_urlsafe(32)
 
-PICK_FILE = """
-import sys, tkinter
-from tkinter import filedialog
-root = tkinter.Tk(); root.withdraw(); root.attributes("-topmost", True)
-sys.stdout.reconfigure(encoding="utf-8")
-print(filedialog.askopenfilename(title="Open a SQLite file", filetypes=[
-    ("SQLite files", "*.db *.sqlite *.sqlite3 *.db3"), ("All files", "*.*")]), end="")
-"""
+FROZEN = getattr(sys, "frozen", False)  # True inside the built .exe
+
+
+def show_file_window():
+    """Runs in a process of its own, because Tk only works on a main thread."""
+    import tkinter
+    from tkinter import filedialog
+
+    root = tkinter.Tk()
+    root.withdraw()
+    root.attributes("-topmost", True)
+    sys.stdout.reconfigure(encoding="utf-8")
+    print(filedialog.askopenfilename(title="Open a SQLite file", filetypes=[
+        ("SQLite files", "*.db *.sqlite *.sqlite3 *.db3"), ("All files", "*.*"),
+    ]), end="")
 
 
 def require_token(x_console_token: str = Header("")):
@@ -81,7 +88,9 @@ def page():
 
 @app.post("/api/pick", dependencies=api)
 def pick():
-    done = subprocess.run([sys.executable, "-c", PICK_FILE], capture_output=True, encoding="utf-8")
+    # The .exe has no Python to call, so it starts itself again.
+    this = [sys.executable] if FROZEN else [sys.executable, __file__]
+    done = subprocess.run([*this, "--pick-file"], capture_output=True, encoding="utf-8")
     if done.returncode:
         raise database.ConsoleError("The file window could not open. Paste the file path instead.")
     return {"path": done.stdout}
@@ -131,7 +140,10 @@ def main():
     parser = argparse.ArgumentParser(description="SQL console for SQLite files")
     parser.add_argument("file", nargs="?", help="SQLite file to open")
     parser.add_argument("--no-browser", action="store_true", help="do not open the browser")
+    parser.add_argument("--pick-file", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.pick_file:
+        return show_file_window()
 
     url = f"http://127.0.0.1:{free_port()}/"
     port = int(url.rsplit(":", 1)[1].strip("/"))
@@ -139,8 +151,10 @@ def main():
         try:
             url += "#" + quote(str(database.check_file(args.file)))
         except database.ConsoleError as error:
+            if FROZEN:  # its window would close before the message could be read
+                input(f"{error}\nPress Enter to close.")
             raise SystemExit(str(error))
-    print(f"SQL console: {url}\nPress Ctrl+C to stop.")
+    print(f"SQL console: {url}\nClose this window or press Ctrl+C to stop.")
     if not args.no_browser:
         threading.Timer(1, webbrowser.open, [url]).start()
     uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")

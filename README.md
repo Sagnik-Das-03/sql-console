@@ -25,6 +25,12 @@ file or reload the page.
 
 Queries stop after 60 seconds. The page is only reachable from this computer.
 
+## Build an exe
+
+Run `build.bat`. It makes `dist\SQL Console.exe`, a single file that works on Windows computers without
+Python. Double-click it, or drop a SQLite file onto it. Closing its window stops the console. The exe is
+not signed, so Windows may warn about it on other computers.
+
 ## Tests
 
     pip install pytest httpx

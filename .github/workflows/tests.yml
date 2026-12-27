@@ -22,9 +22,17 @@ jobs:
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
-      - run: node --check static/app.js && node --check static/chart.js
+      - run: for file in static/*.js extension/background.js extension/backend.js; do node --check "$file"; done
         shell: bash
       - run: python -m pytest -q
+      # The browser extension: its SQL engine, then the package itself.
+      - run: node --test tests/engine.test.mjs
+      - run: python scripts/build_extension.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sql-console-extension
+          path: dist/extension
+          retention-days: 7
 
   exe:
     runs-on: windows-latest

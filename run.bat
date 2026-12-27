@@ -3,13 +3,7 @@ rem Starts the SQL console. The first run sets up its own Python environment.
 rem You can also drop a SQLite file onto this script to open it.
 setlocal
 set "HERE=%~dp0"
-set "VENV=%HERE%.venv"
-set "PY=%VENV%\Scripts\python.exe"
-
-if not exist "%PY%" (
-    echo Setting up, this only happens once...
-    python -m venv "%VENV%" || py -3 -m venv "%VENV%" || goto failed
-)
+call "%HERE%setup_env.bat" || goto failed
 "%PY%" -c "import fastapi, uvicorn" 2>nul
 if errorlevel 1 (
     "%PY%" -m pip install --quiet --disable-pip-version-check -r "%HERE%requirements.txt" || goto failed

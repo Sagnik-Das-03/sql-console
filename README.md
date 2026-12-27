@@ -15,7 +15,7 @@ files read-only until you say otherwise.
 
 The exe is not signed, so Windows may show an "unknown publisher" warning the first time.
 
-**From the source (needs Python 3.9 or newer)**
+**From the source (needs Python 3.13 or newer)**
 
     git clone https://github.com/Sagnik-Das-03/sql-console.git
     cd sql-console

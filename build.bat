@@ -2,11 +2,7 @@
 rem Builds dist\SQL Console.exe, a single file that needs no Python to run.
 setlocal
 cd /d "%~dp0"
-set "PY=.venv\Scripts\python.exe"
-
-if not exist "%PY%" (
-    python -m venv .venv || py -3 -m venv .venv || goto failed
-)
+call "%~dp0setup_env.bat" || goto failed
 "%PY%" -m pip install --quiet --disable-pip-version-check -r requirements.txt "pyinstaller>=6,<7" || goto failed
 "%PY%" -m PyInstaller --noconfirm --onefile --log-level WARN --name "SQL Console" --specpath build --add-data "%~dp0static;static" app.py || goto failed
 echo.

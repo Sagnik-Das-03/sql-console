@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="console-token" content="__TOKEN__">
+<title>SQL console</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/vendor/codemirror.css">
+<link rel="stylesheet" href="/static/vendor/show-hint.css">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <form id="open-form">
+    <input id="path" list="recent" placeholder="Paste a path to a SQLite file, or browse" aria-label="SQLite file path" autocomplete="off" spellcheck="false">
+    <datalist id="recent"></datalist>
+    <button type="submit">Open</button>
+    <button type="button" id="browse">Browse…</button>
+  </form>
+  <label id="write-label"><input type="checkbox" id="write"> <span>Allow changes</span></label>
+</header>
+<main>
+  <aside>
+    <div class="tabs">
+      <button id="tab-tables" aria-pressed="true">Tables</button>
+      <button id="tab-history" aria-pressed="false">History</button>
+    </div>
+    <div id="tables"><p class="hint">Open a file to see its tables.</p></div>
+    <div id="history" hidden></div>
+  </aside>
+  <section id="work">
+    <nav id="query-tabs" aria-label="Queries"></nav>
+    <div id="editor"></div>
+    <div id="toolbar">
+      <button id="run" class="primary" title="Runs the selection, or the statement at the cursor">Run <kbd>Ctrl+Enter</kbd></button>
+      <button id="run-all">Run all <kbd>Ctrl+Shift+Enter</kbd></button>
+      <button id="cancel" hidden>Cancel</button>
+      <span id="status" role="status"></span>
+    </div>
+    <div id="results"></div>
+  </section>
+</main>
+<dialog id="cell"><pre></pre><form method="dialog"><button type="button" id="copy-cell">Copy</button> <button>Close</button></form></dialog>
+<script src="/static/vendor/codemirror.js"></script>
+<script src="/static/vendor/sql.js"></script>
+<script src="/static/vendor/show-hint.js"></script>
+<script src="/static/vendor/sql-hint.js"></script>
+<script src="/static/vendor/matchbrackets.js"></script>
+<script src="/static/vendor/closebrackets.js"></script>
+<script src="/static/chart.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
